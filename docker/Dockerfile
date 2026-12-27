@@ -1,10 +1,13 @@
-ARG CHROMAP_VERSION=0.3.2
-ARG CHROMAP_RUNTIME_VERSION=0.3.2-r518
-ARG CHROMAP_SOURCE_SHA256=d3c9fdcc20d4b93e72073f2623ebdc39b83c89d34727192a9b097c0887019d9c
+ARG CHROMAP_VERSION=0.3.3
+ARG CHROMAP_RUNTIME_VERSION=0.3.3-r526
+ARG CHROMAP_SOURCE_SHA256=03b3ea133869ad564871c4ed98c15b41408b689709e4ed4629dfbc5797d52247
+# The signed Debian repositories move. For outages use matching Debian 12 mirrors
+# via the two build arguments below and verify the resulting package versions.
 ARG DEBIAN_MIRROR=http://deb.debian.org/debian
 ARG DEBIAN_SECURITY_MIRROR=http://deb.debian.org/debian-security
 
-FROM debian:12-slim AS builder
+# Keep both stages on the same verified Debian 12-slim index when refreshing.
+FROM debian:12-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS builder
 
 ARG CHROMAP_VERSION
 ARG CHROMAP_RUNTIME_VERSION
@@ -40,6 +43,7 @@ COPY docker/chromap-smoke.sh /tmp/chromap-smoke.sh
 
 WORKDIR /tmp/build/chromap
 
+# If GitHub regenerates the archive, compare it to the release commit before updating the pin.
 RUN set -eux; \
     arch="$(uname -m)"; \
     case "${arch}" in \
@@ -63,12 +67,16 @@ RUN set -eux; \
     install -m 0644 README.md docs/index.md docs/chromap.html /opt/chromap/share/doc/chromap/; \
     install -m 0644 chromap.1 /opt/chromap/share/man/man1/chromap.1; \
     install -m 0644 LICENSE /opt/chromap/share/licenses/chromap/LICENSE; \
+    for file in kseq.h khash.h ksw.cc cxxopts.hpp; do \
+      sed -n '1,/^\*\//p' "src/$file" > "/opt/chromap/share/licenses/chromap/$file.LICENSE"; \
+    done; \
     install -m 0644 test/ref.fa test/read1.fq test/read2.fq /opt/chromap/share/testdata/; \
     PATH="/opt/chromap/bin:${PATH}" chromap -v 2>&1 | grep -Fx "${CHROMAP_RUNTIME_VERSION}" >/dev/null; \
     PATH="/opt/chromap/bin:${PATH}" chromap -h 2>&1 | grep -F "Fast alignment and preprocessing of chromatin profiles" >/dev/null; \
     PATH="/opt/chromap/bin:${PATH}" CHROMAP_SMOKE_TRACE=1 CHROMAP_TESTDATA_DIR=/opt/chromap/share/testdata chromap-smoke.sh
 
-FROM debian:12-slim
+# Keep both stages on the same verified Debian 12-slim index when refreshing.
+FROM debian:12-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
 
 ARG CHROMAP_RUNTIME_VERSION
 ARG DEBIAN_MIRROR

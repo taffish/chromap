@@ -2,43 +2,40 @@
 
 `chromap` packages [Chromap](https://github.com/haowenz/chromap) for TAFFISH.
 
-Package identity:
+The `chromap` tool provides `taf-chromap` version `0.3.3-r1`.
+The wrapper uses Apache-2.0 and Chromap uses MIT.
 
-- name: `chromap`
-- command: `taf-chromap`
-- kind: `tool`
-- version: `0.3.2-r1`
-- license: Apache-2.0
-- upstream: <https://github.com/haowenz/chromap>
+## Install
+
+Once this version appears in the TAFFISH index, run `taf update` and
+`taf install chromap 0.3.3-r1`. Check `taf-chromap --version` or use
+`taf-chromap-v0.3.3-r1` to select that wrapper explicitly. Before going
+offline, make sure your backend has the local image
+`ghcr.io/taffish/chromap:0.3.3-r1` or its matching Apptainer SIF.
 
 ## What This App Packages
 
-This app packages upstream Chromap 0.3.2, runtime `0.3.2-r518`, as a TAFFISH
+This app packages upstream Chromap 0.3.3, runtime `0.3.3-r526`, as a TAFFISH
 tool app. Chromap is an ultrafast aligner and preprocessing tool for chromatin
 profiling reads, with presets for ATAC-seq/scATAC-seq, ChIP-seq, and Hi-C.
 
-The container builds the official `v0.3.2` source archive in Debian 12 and
+The container builds the official `v0.3.3` source archive in Debian 12 and
 installs the upstream `chromap` executable, man page, HTML documentation,
 license, and upstream tiny test fixtures.
 
 ## Scope
 
-This app supports:
+| Task | Inputs and outputs | Scope |
+| --- | --- | --- |
+| Index | Reference FASTA to Chromap index | Build with `-i`. Keep the reference with its matching index. |
+| Mapping | Single or paired FASTA/FASTQ, plain or gzip | Default fragment intervals, explicit BED, SAM or TagAlign. Check the field counts below. |
+| Presets | `atac`, `chip`, `hic` | Hi-C needs two mates. Read the memory note before using the other two presets. |
+| Cell barcodes | Ordered barcode reads and optional whitelist, format or translation files | The user supplies these files. Read the summary together with the output. |
+| Offline check | `chromap-smoke.sh` | Uses the tiny examples in a temporary directory. |
 
-- building Chromap indexes from user-provided reference FASTA files
-- mapping single-end or paired-end reads, including gzip-compressed input
-- upstream presets for ATAC-seq/scATAC-seq, ChIP-seq, and Hi-C
-- BED/BEDPE, SAM, pairs, and summary CSV outputs exposed by upstream Chromap
-- barcode-related scATAC options such as whitelist, read format, correction, and
-  translation files
-
-This app does not:
-
-- bundle reference genomes, barcode whitelists, peak sets, or assay databases
-- include samtools, pairix, bgzip/tabix, peak callers, plotting tools, or
-  downstream scATAC/Hi-C analysis frameworks
-- provide native `linux/arm64` builds for Chromap 0.3.2, because the upstream
-  Makefile compiles with `-msse4.1`
+Bring your own reference, reads and any barcode or chromosome order files.
+The image has no production references, assay databases, peak sets, samtools,
+pairix, bgzip/tabix, peak callers, plotting tools or downstream frameworks.
 
 ## Container Contents
 
@@ -46,11 +43,11 @@ This app does not:
 - `chromap-smoke.sh`: offline smoke test using upstream tiny fixtures
 - `/usr/local/share/doc/chromap/`: upstream README and HTML manual
 - `/usr/local/share/man/man1/chromap.1`: upstream man page
-- `/usr/local/share/licenses/chromap/LICENSE`: upstream MIT license
+- `/usr/local/share/licenses/chromap/LICENSE`: upstream MIT license. Adjacent files hold component notices
 - `/usr/local/share/chromap/testdata/`: upstream tiny `ref.fa`, `read1.fq`,
   and `read2.fq`
 
-Runtime packages are intentionally small:
+The runtime requests these Debian packages.
 
 - `bash`
 - `gzip`
@@ -61,173 +58,142 @@ Runtime packages are intentionally small:
 
 ## Usage
 
-Show TAFFISH app help:
+Work in a fresh, writable directory with `ref.fa`, `read1.fq` and, for
+paired reads, `read2.fq`. Use distinct output names. Check that both files
+in a pair have the same number of reads. Use matching barcode counts.
+The first two calls show wrapper information. The next two address Chromap.
 
 ```sh
 taf-chromap --help
-```
-
-Show upstream Chromap help:
-
-```sh
+taf-chromap --version
 taf-chromap -- --help
-taf-chromap chromap -h
-```
-
-Show upstream runtime version:
-
-```sh
-taf-chromap -- --version
 taf-chromap chromap -v
 ```
 
-Build a Chromap index:
+Build the index, then map against the same reference. Choose `-k`, `-w`
+or `--min-frag-length` at index creation. Rebuild under another name to
+change them. Chromap 0.3.3 has no `-H` indexing switch.
 
 ```sh
 taf-chromap -i -r ref.fa -o ref.index
-```
-
-Map paired-end reads with the default output:
-
-```sh
-taf-chromap -x ref.index -r ref.fa -1 read1.fq -2 read2.fq -o aln.bed
-```
-
-Run common presets:
-
-```sh
-taf-chromap --preset atac -x ref.index -r ref.fa -1 read1.fq.gz -2 read2.fq.gz -o atac.bed
-taf-chromap --preset chip -x ref.index -r ref.fa -1 read1.fq.gz -2 read2.fq.gz -o chip.bed
-taf-chromap --preset hic -x ref.index -r ref.fa -1 read1.fq.gz -2 read2.fq.gz -o hic.pairs
-```
-
-Request SAM output when a downstream step needs it:
-
-```sh
+taf-chromap -x ref.index -r ref.fa -1 read1.fq -o single.bed
+taf-chromap -x ref.index -r ref.fa -1 read1.fq -2 read2.fq --BED --summary full.csv -o full.bed
 taf-chromap -x ref.index -r ref.fa -1 read1.fq -2 read2.fq --SAM -o aln.sam
 ```
 
-Write a mapping/QC summary CSV:
+For gzip input use the corresponding `.gz` files. The following commands
+write SAM for the first two presets and pairs for Hi-C.
 
 ```sh
-taf-chromap -x ref.index -r ref.fa -1 read1.fq -2 read2.fq --summary summary.csv -o aln.bed
+taf-chromap --preset atac -x ref.index -r ref.fa -1 read1.fq.gz -2 read2.fq.gz --SAM -o atac.sam
+taf-chromap --preset chip -x ref.index -r ref.fa -1 read1.fq.gz -2 read2.fq.gz --SAM -o chip.sam
+taf-chromap --preset hic -x ref.index -r ref.fa -1 read1.fq.gz -2 read2.fq.gz -o hic.pairs
 ```
 
-Use command mode explicitly:
+## Command mode and paths
 
-```sh
-taf-chromap chromap --preset hic -x ref.index -r ref.fa -1 read1.fq -2 read2.fq -o aln.pairs
-taf-chromap chromap-smoke.sh
-```
+Options go to `chromap` by default. A command name first selects an executable
+inside the image. Use `taf-chromap chromap -h` or `taf-chromap -- --help`
+for native help. `taf-chromap --compile -i -r ref.fa -o ref.index` previews
+the invocation. Check the actual output path after running it.
 
-## Command Mode
+Both wrapper forms pass shell text. The calling shell removes ordinary
+quotes before that text is evaluated. For example, `-o "out name.idx"`
+can return success and write to `out`, overwriting an existing file there.
+Direct Chromap accepts the full filename as one argument. Prefer simple
+names. To preserve the quotes inside either wrapper form in a POSIX shell,
+use `-o '"out name.idx"'`.
 
-`taf-chromap` uses `chromap` as its default upstream command. Option-leading
-Chromap calls can therefore be written directly:
+Run from the directory containing the inputs or add a read-only directory
+to the relevant backend arguments. Append `-v /data:/fixture:ro` to
+`TAFFISH_DOCKER_RUN_ARGS` or `TAFFISH_PODMAN_RUN_ARGS`, or append
+`--bind /data:/fixture:ro` to `TAFFISH_APPTAINER_RUN_ARGS`. Read
+`/fixture/ref.fa` and place outputs in the writable working directory.
 
-```sh
-taf-chromap -i -r ref.fa -o ref.index
-taf-chromap --preset atac -x ref.index -r ref.fa -1 read1.fq -2 read2.fq -o aln.bed
-```
+## Output checks
 
-For non-option leading commands, TAFFISH automatic command mode also lets you
-run packaged executables inside the same container:
+- The default paired output has one row per retained fragment. Bulk
+  `--TagAlign` on the example files yielded seven fields for single reads
+  and alternating six and seven for pairs. Inspect widths before using a
+  parser that assumes a fixed field count.
+- The `--pairs` and Hi-C headers now name ten columns. Both `mapq1` and
+  `mapq2` use the same mapping score. Update readers expecting eight fields.
+  Single-end Hi-C and pairs output are unavailable.
+- For cell barcodes use `-b bc.fq` in read order, with
+  `--barcode-whitelist allow.txt` for correction. See the manual for
+  `--read-format`, `--barcode-translate` and chromosome ordering.
+- Read the `--summary` CSV header and include any `non-whitelist` row
+  when checking totals. By default the CSV has nine columns. With
+  `--turn-off-num-uniq-cache-slots`, paired-end summaries drop the last
+  column (`numcacheslots`) and have eight. Single-end summaries keep all
+  nine, with or without barcodes. For eight columns, skip `numcacheslots`
+  by name when reading the file.
+- Single-end summaries ignore custom coefficients from `--frip-est-params`.
+  For both single-end and paired-end reads, when `fric` is zero, Chromap
+  writes zero to `estfrip` without evaluating the model.
 
-```sh
-taf-chromap chromap -h
-taf-chromap chromap-smoke.sh
-```
+## Memory and failure recovery
 
-Use `taf-chromap -- --help` or `taf-chromap -- --version` when you want to pass
-option-leading help/version arguments through to the default upstream command.
+`--preset atac` and `--preset chip` select `--low-mem`. The merge step
+for BED or TagAlign can allocate about 10 GiB on top of other memory,
+even on tiny input. An uncapped native `atac` test was killed for lack
+of memory. With a 5 GiB limit both default BED presets failed with
+`std::bad_alloc` in direct Chromap and via the wrapper, leaving empty
+outputs and temporary data. Use ample headroom and check that the final
+merge finished. If SAM suits your downstream reader, `--SAM` changes the
+output format and passed the same small test. These observations give
+no general minimum memory requirement.
 
-## Inputs
+Check that `-1` names a readable file and that the filename is nonempty.
+Use separate, new paths for `-o` and `--summary`. In Docker tests on Apple
+silicon under amd64 emulation, both direct Chromap and the wrapper exited
+with status 0 in two cases that lost data.
 
-| Input | Meaning | Notes |
-| --- | --- | --- |
-| `ref.fa` | reference genome FASTA | used both for index building and mapping |
-| `ref.index` | Chromap index | generated by `chromap -i`; tied to indexing parameters |
-| `read1.fq`, `read2.fq` | read files | FASTA/FASTQ and gzip-compressed input are supported |
-| barcode files | scATAC barcodes and whitelist files | optional; see upstream manual for read format details |
-| chromosome order files | custom ordering for pairs/SAM-style workflows | optional |
+- In a single-end run, Chromap received an empty string for `-1`, read
+  zero records and truncated the existing `-o` file to zero bytes. In a
+  separate test with only outer shell quotes, the wrapper dropped the
+  empty argument. Chromap then received `-x` immediately after `-1` and
+  exited with status 255.
+- In a paired-end run, `-o` and `--summary` pointed to the same file.
+  Only BED remained. Separate paths produced both BED and CSV.
 
-## Output Notes
+Even after a successful exit, compare the reported read count with the
+input and inspect each requested output.
 
-Chromap can emit BED/BEDPE-style fragment output, TagAlign, SAM, and 4DN-style
-pairs output depending on options and presets. Upstream notes that SAM output is
-not as optimized as the normal Chromap outputs, so use SAM only when a downstream
-step actually requires it.
+Chromap can also replace an existing file or truncate it before detecting
+a late error, including unequal read counts. Reserve the output prefix
+for a single job. Missing indexes or unwritable destinations can trigger
+an assertion.
+Check that the index exists and the destination is writable. A progress
+message such as "Mapped all reads" can precede failure. Confirm the exit
+status, file sizes, headers and counts. Keep original inputs, isolate
+partial results including `OUTPUT.temp0`, and retry in a new directory.
 
-`--summary FILE` writes a CSV with mapping and QC metrics such as total,
-duplicate, unmapped, low mapq, cache-hit and FRiP-related fields. Summary
-metrics are useful for dataset-level QC, especially for single-cell chromatin
-profiling workflows.
+## Platforms and offline checks
 
-## Resources, Databases, and Platform
+The upstream build uses SSE4.1. This image targets `linux/amd64`.
+Docker and Podman request that platform automatically. Other CPUs require
+working emulation. Set `TAFFISH_CONTAINER_BACKEND` to `docker`, `podman`
+or `apptainer` and run `taf-chromap -- --version` to check the environment.
 
-Chromap does not require a packaged database at runtime. Users provide reference
-FASTA, read files, and optional barcode/whitelist files explicitly.
+| Environment | Local software checks with bundled examples |
+| --- | --- |
+| Native Linux amd64 with Docker, Podman or Apptainer | Offline checks, paired mapping, summary, SAM and Hi-C passed. See the separate preset memory limits above. |
+| Apple silicon with Docker amd64 emulation | Offline checks and paired mapping with summary passed. |
+| Apple silicon with a 2 GiB Podman VM under amd64 emulation | Version and index checks passed. Paired smoke was killed for lack of memory. A read-only index destination produced an assertion and required a manual stop. Verify job termination, choose a writable path and use native amd64 or Docker with sufficient memory for mapping. |
 
-This TAFFISH package is native `linux/amd64` only. Upstream Chromap 0.3.2 builds
-with `-msse4.1` in its Makefile and upstream CI tests x86_64 builds. On ARM
-hosts, run through Docker/Podman amd64 emulation if needed.
-
-Example on an ARM host with Docker:
-
-```sh
-TAFFISH_CONTAINER_BACKEND=docker \
-TAFFISH_DOCKER_RUN_ARGS="--platform linux/amd64" \
-taf-chromap -- --version
-```
-
-## Boundaries
-
-Build the index before mapping:
-
-```sh
-taf-chromap -i -r ref.fa -o ref.index
-```
-
-Indexing parameters such as `-k`, `-w`, `-H`, and `--min-frag-length` are baked
-into the index. Use separate indexes when different assay types or index
-parameters are needed.
-
-This image intentionally does not include reference data, samtools, BAM/CRAM
-tools, pairix, bgzip/tabix, peak callers, plotting tools, MAESTRO, ArchR,
-Signac, SnapATAC2, or other downstream analysis frameworks. Use dedicated
-TAFFISH tools or flows for those steps.
-
-## Troubleshooting
-
-- If Chromap says the index and mapping parameters do not match, rebuild the
-  index with the intended parameters.
-- If files are not found, run from the directory containing the inputs or mount
-  user paths through the TAFFISH backend.
-- If you are on an ARM host, use Docker/Podman amd64 emulation because this
-  release is packaged as native `linux/amd64`.
-
-## Testing
-
-The smoke test covers:
-
-- command presence and upstream runtime version `0.3.2-r518`
-- help text for presets, summaries, and pairs output
-- dynamic links to OpenMP (`libgomp`) and zlib
-- building an index from the upstream tiny reference
-- paired-end mapping to BED and summary CSV
-- SAM output
-- Hi-C preset pairs output
-- gzip-compressed FASTQ input
-
-Each smoke path runs offline in a temporary directory and does not depend on
-network access, external references, or state from other smoke commands.
+`taf-chromap chromap-smoke.sh` uses temporary files to check the runtime
+version, help, index creation, paired mapping,
+summary CSV, SAM, Hi-C pairs and gzip input offline. The manifest and
+image build check OpenMP and zlib links separately. These small checks
+cover software behavior only.
 
 ## License and Citation
 
-TAFFISH app packaging: Apache-2.0.
+The TAFFISH package is licensed under Apache-2.0.
 
 Upstream Chromap is distributed under the MIT license. Cite Chromap according to
-upstream guidance:
+upstream guidance.
 
 - Zhang et al. 2021, "Fast alignment and preprocessing of chromatin profiles
   with Chromap", doi:10.1038/s41467-021-26865-w
@@ -238,23 +204,19 @@ upstream guidance:
 
 - Homepage/manual: <https://haowenz.github.io/chromap/>
 - Source: <https://github.com/haowenz/chromap>
-- Release: <https://github.com/haowenz/chromap/releases/tag/v0.3.2>
-- Source archive: <https://github.com/haowenz/chromap/archive/refs/tags/v0.3.2.tar.gz>
-- Source SHA256: `d3c9fdcc20d4b93e72073f2623ebdc39b83c89d34727192a9b097c0887019d9c`
+- Release: <https://github.com/haowenz/chromap/releases/tag/v0.3.3>
+- Source archive: <https://github.com/haowenz/chromap/archive/refs/tags/v0.3.3.tar.gz>
+- Source SHA256: `03b3ea133869ad564871c4ed98c15b41408b689709e4ed4629dfbc5797d52247`
 - Upstream license: MIT
 
 ## Maintainer Notes
 
-Useful checks before publishing:
+The Dockerfile pins the Debian 12-slim index and verifies the upstream
+source archive, runtime version, help, libraries and smoke test. Build
+with the App root as the context. Run `taf check`, `taf build` and
+`taf check` again when updating the wrapper.
 
 ```sh
-taf check
-docker build --platform linux/amd64 -t ghcr.io/taffish/chromap:0.3.2-r1 -f docker/Dockerfile .
-docker run --rm --platform linux/amd64 --network none ghcr.io/taffish/chromap:0.3.2-r1 chromap-smoke.sh
-taf build
-hubctl/target/hubctl check --app-root repos/apps/bio/tools/chromap --no-write
-taf publish --build --release --dry-run
+docker build --platform linux/amd64 -t ghcr.io/taffish/chromap:0.3.3-r1 -f docker/Dockerfile .
+docker run --rm --platform linux/amd64 --network none ghcr.io/taffish/chromap:0.3.3-r1 chromap-smoke.sh
 ```
-
-The Dockerfile includes build-time source checksum, upstream version, help, link,
-and functional checks.

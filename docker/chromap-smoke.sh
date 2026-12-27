@@ -4,7 +4,7 @@ if [ "${CHROMAP_SMOKE_TRACE:-0}" = "1" ]; then
   set -x
 fi
 
-version="${CHROMAP_RUNTIME_VERSION:-0.3.2-r518}"
+version="${CHROMAP_RUNTIME_VERSION:-0.3.3-r526}"
 testdata="${CHROMAP_TESTDATA_DIR:-/usr/local/share/chromap/testdata}"
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/taf-chromap-smoke.XXXXXX")"
 trap 'rm -rf "${tmp}"' EXIT
@@ -32,6 +32,7 @@ grep -F "simulated.1" aln.sam >/dev/null
 
 chromap --preset hic -x ref.index -r ref.fa -1 read1.fq -2 read2.fq -q 0 -o aln.pairs > pairs.log 2>&1
 test -s aln.pairs
+grep -Fx "#columns: readID chrom1 pos1 chrom2 pos2 strand1 strand2 pair_type mapq1 mapq2" aln.pairs >/dev/null
 
 gzip -c read1.fq > read1.fq.gz
 gzip -c read2.fq > read2.fq.gz
