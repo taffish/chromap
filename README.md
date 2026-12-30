@@ -8,6 +8,10 @@ Chromap aligns chromatin profiling reads and reports fragment intervals or read 
 
 **[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
 
+## What's Included
+
+Chromap 0.3.3 provides `chromap` for reference indexing and read alignment on Linux amd64. Merging BED or TagAlign output can need about 10 GiB of additional memory even in low-memory mode. Use fresh output paths because failures can truncate existing files.
+
 ## Installation
 
 New to TAFFISH? [Install TAFFISH](https://github.com/taffish/taffish-docs/blob/main/en/quick-start.en.md#install-taffish) and prepare a supported container backend first.
