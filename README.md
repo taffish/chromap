@@ -8,7 +8,7 @@ Chromap is developed by the [Chromap project](https://haowenz.github.io/chromap/
 
 **TAFFISH Tool** · `chromap` · `0.3.3-r1`
 
-📖 **Usage guide** — Explore commands and parameters on [TAFFISH Hub](https://taffish.github.io/en/apps/chromap/0.3.3-r1/).\
+📖 **Usage guide** — See how to install and use this version on [TAFFISH Hub](https://taffish.github.io/en/apps/chromap/0.3.3-r1/).\
 📦 **Container images** — Available on [Docker Hub](https://hub.docker.com/r/taffish/chromap) and [GHCR](https://github.com/taffish/chromap/pkgs/container/chromap).
 
 **[Installation](#installation) · [Quick Start](#quick-start) · [Usage](#usage) · [Inputs and Outputs](#inputs-and-outputs) · [Technical Details](#technical-details) · [Citation](#license-and-citation)**
